@@ -1,6 +1,9 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <vector>
+
+class Monitor;  // TODO: replace with #include "Monitor.h"
 
 
 std::string readLine(const std::string& prompt) {
@@ -29,6 +32,24 @@ bool confirm(const std::string& question) {
         if (in == "y" || in == "Y") return true;
         if (in == "n" || in == "N") return false;
     }
+}
+
+// true if url starts with http:// or https:// and has something after it
+bool isValidUrl(const std::string& url) {
+    for (const std::string scheme : {"http://", "https://"}) {
+        if (url.size() > scheme.size() && url.rfind(scheme, 0) == 0) return true;
+    }
+    return false;
+}
+
+int readPositiveInt(const std::string& prompt) {
+    while (true) {
+        std::string in = readLine(prompt);
+    }
+}
+
+void addMonitor(std::vector<Monitor>& monitors) {
+
 }
 
 int main() {
