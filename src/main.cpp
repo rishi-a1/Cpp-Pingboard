@@ -1,0 +1,64 @@
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+
+std::string readLine(const std::string& prompt) {
+    std::cout << prompt;
+    std::string line;
+    if (!std::getline(std::cin, line)) {
+        std::cout << "\nInput closed. Exiting.\n";
+        std::exit(0);
+    }
+    return line;
+}
+
+int readChoice() {
+    while (true) {
+        std::string in = readLine("> ");
+        if (in.empty()) continue;
+        if (in.size() == 1 && in[0] >= '1' && in[0] <= '7') return in[0] - '0';
+        std::cout << "Please enter a number from 1 to 7.\n";
+    }
+}
+
+
+bool confirm(const std::string& question) {
+    while (true) {
+        std::string in = readLine(question + " (y/n): ");
+        if (in == "y" || in == "Y") return true;
+        if (in == "n" || in == "N") return false;
+    }
+}
+
+int main() {
+    while (true) {
+        std::cout << "\n=== PingBoard ===\n"
+                  << "1. View status dashboard\n"
+                  << "2. Add monitor\n"
+                  << "3. Edit / remove monitor\n"
+                  << "4. Manage alert rules\n"
+                  << "5. View monitor report\n"
+                  << "6. Start monitoring\n"
+                  << "7. Save & exit\n";
+
+        switch (readChoice()) {
+            case 1: std::cout << "Dashboard: not implemented yet.\n"; break;
+            case 2: std::cout << "Add monitor: not implemented yet.\n"; break;
+            case 3: std::cout << "Edit / remove: not implemented yet.\n"; break;
+            case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
+            case 5: std::cout << "Report: not implemented yet.\n"; break;
+            case 6:
+                std::cout << "Monitoring started (press q + Enter to stop)\n";
+                while (readLine("") != "q") {}
+                std::cout << "Monitoring stopped.\n";
+                break;
+            case 7:
+                if (confirm("Save and exit?")) {
+                    std::cout << "Goodbye!\n";
+                    return 0;
+                }
+                break;
+        }
+    }
+}
