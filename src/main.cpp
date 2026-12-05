@@ -1,9 +1,6 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include <vector>
-
-class Monitor;  // TODO: replace with #include "Monitor.h"
 
 
 std::string readLine(const std::string& prompt) {
@@ -34,22 +31,39 @@ bool confirm(const std::string& question) {
     }
 }
 
-// true if url starts with http:// or https:// and has something after it
 bool isValidUrl(const std::string& url) {
-    for (const std::string scheme : {"http://", "https://"}) {
-        if (url.size() > scheme.size() && url.rfind(scheme, 0) == 0) return true;
+    if ((url.rfind("http://", 0) == 0) || 
+            url.rfind("https://", 0) == 0) return true;
+    else return false;
+}
+
+std::string readUrl() {
+    while (true) {
+        std::string url = readLine("URL: ");
+        if (isValidUrl(url)) return url;
+
+        std::cout << "This is not a valid URL!\n";
+        if (!confirm("Do you want to give another URL?")) return "";
     }
-    return false;
 }
 
 int readPositiveInt(const std::string& prompt) {
     while (true) {
         std::string in = readLine(prompt);
+
+        bool valid = !in.empty() && in.size() <= 5;
+
+        for (char c : in) {
+            if (!isdigit(c)) valid = false;
+        }
+
+        if (valid) {
+            int value = std::stoi(in);
+            if (value >= 75 && value <= 86400) return value;
+        }
+
+        std::cout << "Please enter a number from 75 to 86400.\n";
     }
-}
-
-void addMonitor(std::vector<Monitor>& monitors) {
-
 }
 
 int main() {
