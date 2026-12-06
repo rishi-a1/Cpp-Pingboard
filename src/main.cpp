@@ -69,6 +69,33 @@ int readPositiveInt(const std::string& prompt) {
     }
 }
 
+void printMonitorList(const std::vector<Monitor>& monitors) {
+    for (int i = 0; i < (int)monitors.size(); i++) {
+        std::cout << i + 1 << ". " << monitors[i].getName()
+                  << " - " << monitors[i].getUrl()
+                  << " (every " << monitors[i].getIntervalSeconds() << "s)";
+        if (!monitors[i].isActive()) std::cout << " [paused]";
+        std::cout << "\n";
+    }
+}
+
+int readMonitorNumber(int count) {
+    while (true) {
+        std::string in = readLine("Monitor number (0 to cancel): ");
+
+        bool valid = !in.empty() && in.size() <= 4;
+        for (char c : in) {
+            if (!isdigit(c)) valid = false;
+        }
+
+        if (valid) {
+            int n = std::stoi(in);
+            if (n >= 0 && n <= count) return n;
+        }
+        std::cout << "Please enter a number from 0 to " << count << ".\n";
+    }
+}
+
 void addMonitor(std::vector<Monitor>& monitors) {
     std::string name;
     while (name.empty()) {
@@ -87,6 +114,40 @@ void addMonitor(std::vector<Monitor>& monitors) {
 
 }
 
+void editMonitor(std::vector<Monitor>& monitors) {
+    if (monitors.empty()) {
+        std::cout << "No monitors yet.\n";
+        return;
+    }
+
+    printMonitorList(monitors);
+    int n = readMonitorNumber((int)monitors.size());
+    if (n == 0) return;
+    Monitor& m = monitors[n - 1];
+
+    std::cout << "\n1. Rename\n2. Change URL\n3. Change interval\n"
+              << "4. Pause / resume\n5. Delete\n0. Back\n";
+    std::string choice = readLine("> ");
+
+    if (choice == "1") {
+        std::string name = readLine("New name: ");
+        if (!name.empty()) m.setName(name);
+    } else if (choice == "2") {
+        std::string url = readUrl();
+        if (!url.empty()) m.setUrl(url);
+    } else if (choice == "3") {
+        m.setIntervalSeconds(readPositiveInt("New interval (seconds): "));
+    } else if (choice == "4") {
+        m.setActive(!m.isActive());
+        std::cout << (m.isActive() ? "Resumed.\n" : "Paused.\n");
+    } else if (choice == "5") {
+        if (confirm("Delete " + m.getName() + "?")) {
+            monitors.erase(monitors.begin() + (n - 1));
+            std::cout << "Deleted.\n";
+        }
+    }
+}
+
 int main() {
     std::vector<Monitor> monitors;
     while (true) {
@@ -102,7 +163,7 @@ int main() {
         switch (readChoice()) {
             case 1: std::cout << "Dashboard: not implemented yet.\n"; break;
             case 2: addMonitor(monitors); break;
-            case 3: std::cout << "Edit / remove: not implemented yet.\n"; break;
+            case 3: editMonitor(monitors); break;
             case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
             case 5: std::cout << "Report: not implemented yet.\n"; break;
             case 6:
