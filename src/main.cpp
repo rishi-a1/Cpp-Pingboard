@@ -1,6 +1,9 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <cctype>
+#include <vector>
+#include "monitor.h"
 
 
 std::string readLine(const std::string& prompt) {
@@ -66,7 +69,26 @@ int readPositiveInt(const std::string& prompt) {
     }
 }
 
+void addMonitor(std::vector<Monitor>& monitors) {
+    std::string name;
+    while (name.empty()) {
+        name = readLine("Name: ");
+    }
+
+    std::string url = readUrl();
+    if (url.empty()) return;
+
+    int interval = readPositiveInt("Check interval (seconds): ");
+
+    if (!confirm("Add this monitor?")) return;
+
+    monitors.push_back(Monitor(name, url, interval));
+    std::cout << "Monitor added.\n";
+
+}
+
 int main() {
+    std::vector<Monitor> monitors;
     while (true) {
         std::cout << "\n=== PingBoard ===\n"
                   << "1. View status dashboard\n"
@@ -79,7 +101,7 @@ int main() {
 
         switch (readChoice()) {
             case 1: std::cout << "Dashboard: not implemented yet.\n"; break;
-            case 2: std::cout << "Add monitor: not implemented yet.\n"; break;
+            case 2: addMonitor(monitors); break;
             case 3: std::cout << "Edit / remove: not implemented yet.\n"; break;
             case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
             case 5: std::cout << "Report: not implemented yet.\n"; break;
