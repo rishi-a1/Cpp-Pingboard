@@ -6,3 +6,4 @@
 void loadData(std::vector<Monitor>& monitors);
 void saveData(std::vector<Monitor>& monitors);
 void logCheck(Monitor& m, int latencyMs);
+void printReport(const std::string& name);

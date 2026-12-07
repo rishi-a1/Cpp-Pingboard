@@ -3,9 +3,12 @@
 #include <string>
 #include <cctype>
 #include <vector>
+#include <ctime>
+
 #include "monitor.h"
 #include "scheduler.h"
 #include "store.h"
+
 
 
 std::string readLine(const std::string& prompt) {
@@ -163,6 +166,46 @@ void editMonitor(std::vector<Monitor>& monitors) {
     monitorsMutex.unlock();
 }
 
+void showDashboard(std::vector<Monitor>& monitors) {
+    if (monitors.empty()) {
+        std::cout << "No monitors yet.\n";
+        return;
+    }
+
+    monitorsMutex.lock();
+    for (int i = 0; i < (int)monitors.size(); i++) {
+        std::cout << i + 1 << ". " << monitors[i].getName()
+                  << " - " << statusToString(monitors[i].getStatus());
+
+        if (monitors[i].getLastCheckedAt() == 0) {
+            std::cout << " (not checked yet)";
+        } else {
+            std::cout << " (checked " << time(nullptr) - monitors[i].getLastCheckedAt() << "s ago)";
+        }
+
+        if (!monitors[i].isActive()) std::cout << " [paused]";
+        std::cout << "\n";
+    }
+    monitorsMutex.unlock();
+}
+
+void showReport(std::vector<Monitor>& monitors) {
+    if (monitors.empty()) {
+        std::cout << "No monitors yet.\n";
+        return;
+    }
+
+    printMonitorList(monitors);
+    int n = readMonitorNumber((int)monitors.size());
+    if (n == 0) return;
+
+    monitorsMutex.lock();
+    printReport(monitors[n - 1].getName());
+    monitorsMutex.unlock();
+}
+
+
+
 int main() {
     std::vector<Monitor> monitors;
     loadData(monitors);
@@ -182,11 +225,11 @@ int main() {
                   << "7. Save & exit\n";
 
         switch (readChoice()) {
-            case 1: std::cout << "Dashboard: not implemented yet.\n"; break;
+            case 1: showDashboard(monitors); break;
             case 2: addMonitor(monitors); break;
             case 3: editMonitor(monitors); break;
             case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
-            case 5: std::cout << "Report: not implemented yet.\n"; break;
+            case 5: showReport(monitors); break;
             case 6:
                 togglePause();
                 if (isPaused()) std::cout << "Monitoring paused.\n";

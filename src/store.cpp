@@ -93,3 +93,34 @@ void logCheck(Monitor& m, int latencyMs) {
         checks.erase(0);
     }
 }
+
+
+void printReport(const std::string& name) {
+    int total = 0;
+    int upCount = 0;
+    int sumLatency = 0;
+    int maxLatency = 0;
+
+    for (int i = 0; i < (int)checks.size(); i++) {
+        if (checks[i]["monitor"] != name) continue;
+
+        total++;
+        std::string status = checks[i]["status"];
+        if (status == "up") upCount++;
+
+        int latency = checks[i]["latencyMs"];
+        sumLatency += latency;
+        if (latency > maxLatency) maxLatency = latency;
+    }
+
+    if (total == 0) {
+        std::cout << "No checks recorded yet.\n";
+        return;
+    }
+
+    std::cout << "Report for " << name << "\n"
+              << "  Checks: " << total << "\n"
+              << "  Uptime: " << upCount * 100 / total << "%\n"
+              << "  Average latency: " << sumLatency / total << " ms\n"
+              << "  Slowest: " << maxLatency << " ms\n";
+}
