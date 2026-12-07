@@ -1,10 +1,16 @@
 #include <httplib.h>
 
 #include "scheduler.h"
+#include "store.h"
 #include <chrono>
 #include <ctime>
 #include <iostream>
+#include <thread>
 #include <unistd.h>
+
+std::mutex monitorsMutex;
+bool schedulerStarted = false;
+bool paused = false;
 
 void checkMonitor(Monitor& m) {
     std::string url = m.getUrl();
@@ -40,22 +46,43 @@ void checkMonitor(Monitor& m) {
     }
 
     m.recordCheck(reachable, latencyMs);
-    std::cout << "[" << m.getName() << "] " << statusToString(m.getStatus())
-              << " (" << latencyMs << " ms)\n";
+    logCheck(m, latencyMs);
 }
 
-// a function that takes all the monitors and routinely makes the get requests from their
-// addresses - sometimes results in 404 when a website has deep bot prtection but the time limit
+// runs forever in the background and checks whichever monitors are due
+// - sometimes results in 404 when a website has deep bot protection but the time limit
 // can usually be adjusted to make up for that
-void runScheduler(std::vector<Monitor>& monitors, int minutes) {
-    time_t stopTime = time(nullptr) + minutes * 60;
-
-    while (time(nullptr) < stopTime) {
-        for (int i = 0; i < (int)monitors.size(); i++) {
-            if (monitors[i].isDue()) {
-                checkMonitor(monitors[i]);
+void schedulerLoop(std::vector<Monitor>* monitors) {
+    while (true) {
+        monitorsMutex.lock();
+        if (!paused) {
+            bool checkedAny = false;
+            for (int i = 0; i < (int)monitors->size(); i++) {
+                if (monitors->at(i).isDue()) {
+                    checkMonitor(monitors->at(i));
+                    checkedAny = true;
+                }
             }
+            if (checkedAny) saveData(*monitors);
         }
+        monitorsMutex.unlock();
         sleep(1);
     }
 }
+
+void startScheduler(std::vector<Monitor>& monitors) {
+    if (schedulerStarted) return;
+    std::thread t(schedulerLoop, &monitors);
+    t.detach();
+    schedulerStarted = true;
+}
+
+bool isSchedulerStarted() { return schedulerStarted; }
+
+void togglePause() {
+    monitorsMutex.lock();
+    paused = !paused;
+    monitorsMutex.unlock();
+}
+
+bool isPaused() { return paused; }

@@ -29,6 +29,7 @@ public:
 
     void recordCheck(bool reachable, int latencyMs);
     bool isDue() const;
+    void restore(Status savedStatus, long savedLastCheckedAt, long savedCreatedAt);
 
 private:
     std::string trim(std::string s);

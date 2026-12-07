@@ -5,6 +5,7 @@
 #include <vector>
 #include "monitor.h"
 #include "scheduler.h"
+#include "store.h"
 
 
 std::string readLine(const std::string& prompt) {
@@ -70,24 +71,6 @@ int readPositiveInt(const std::string& prompt) {
     }
 }
 
-int readMinutes() {
-    while (true) {
-        std::string in = readLine("How many minutes to monitor? ");
-
-        bool valid = !in.empty() && in.size() <= 4;
-        for (char c : in) {
-            if (!isdigit(c)) valid = false;
-        }
-
-        if (valid) {
-            int value = std::stoi(in);
-            if (value >= 1 && value <= 1440) return value;
-        }
-
-        std::cout << "Please enter a number from 1 to 1440.\n";
-    }
-}
-
 void printMonitorList(const std::vector<Monitor>& monitors) {
     for (int i = 0; i < (int)monitors.size(); i++) {
         std::cout << i + 1 << ". " << monitors[i].getName()
@@ -128,9 +111,16 @@ void addMonitor(std::vector<Monitor>& monitors) {
 
     if (!confirm("Add this monitor?")) return;
 
+    monitorsMutex.lock();
     monitors.push_back(Monitor(name, url, interval));
+    saveData(monitors);
+    monitorsMutex.unlock();
     std::cout << "Monitor added.\n";
 
+    if (!isSchedulerStarted()) {
+        startScheduler(monitors);
+        std::cout << "Monitoring started.\n";
+    }
 }
 
 void editMonitor(std::vector<Monitor>& monitors) {
@@ -148,6 +138,8 @@ void editMonitor(std::vector<Monitor>& monitors) {
               << "4. Pause / resume\n5. Delete\n0. Back\n";
     std::string choice = readLine("> ");
 
+    monitorsMutex.lock();
+
     if (choice == "1") {
         std::string name = readLine("New name: ");
         if (!name.empty()) m.setName(name);
@@ -158,17 +150,27 @@ void editMonitor(std::vector<Monitor>& monitors) {
         m.setIntervalSeconds(readPositiveInt("New interval (seconds): "));
     } else if (choice == "4") {
         m.setActive(!m.isActive());
-        std::cout << (m.isActive() ? "Resumed.\n" : "Paused.\n");
+        if (m.isActive()) std::cout << "Resumed.\n";
+        else std::cout << "Paused.\n";
     } else if (choice == "5") {
         if (confirm("Delete " + m.getName() + "?")) {
             monitors.erase(monitors.begin() + (n - 1));
             std::cout << "Deleted.\n";
         }
     }
+
+    saveData(monitors);
+    monitorsMutex.unlock();
 }
 
 int main() {
     std::vector<Monitor> monitors;
+    loadData(monitors);
+    if (!monitors.empty()) {
+        std::cout << "Loaded " << monitors.size() << " monitor(s).\n";
+        startScheduler(monitors);
+    }
+
     while (true) {
         std::cout << "\n=== PingBoard ===\n"
                   << "1. View status dashboard\n"
@@ -176,7 +178,7 @@ int main() {
                   << "3. Edit / remove monitor\n"
                   << "4. Manage alert rules\n"
                   << "5. View monitor report\n"
-                  << "6. Start monitoring\n"
+                  << "6. Pause / resume monitoring\n"
                   << "7. Save & exit\n";
 
         switch (readChoice()) {
@@ -185,15 +187,16 @@ int main() {
             case 3: editMonitor(monitors); break;
             case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
             case 5: std::cout << "Report: not implemented yet.\n"; break;
-            case 6: {
-                int minutes = readMinutes();
-                std::cout << "Monitoring for " << minutes << " minute(s)...\n";
-                runScheduler(monitors, minutes);
-                std::cout << "Monitoring finished.\n";
+            case 6:
+                togglePause();
+                if (isPaused()) std::cout << "Monitoring paused.\n";
+                else std::cout << "Monitoring resumed.\n";
                 break;
-            }
             case 7:
                 if (confirm("Save and exit?")) {
+                    // using the lock to make sure changes can't ne made
+                    monitorsMutex.lock();
+                    saveData(monitors);
                     std::cout << "Goodbye!\n";
                     return 0;
                 }

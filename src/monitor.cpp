@@ -78,6 +78,13 @@ bool Monitor::isDue() const {
     return now - lastCheckedAt >= intervalSeconds;
 }
 
+void Monitor::restore(Status savedStatus, long savedLastCheckedAt, long savedCreatedAt) {
+    status = savedStatus;
+    lastCheckedAt = savedLastCheckedAt;
+    createdAt = savedCreatedAt;
+    hasBeenChecked = (savedLastCheckedAt != 0);
+}
+
 std::string Monitor::trim(std::string s) {
     int start = 0;
     while (start < (int)s.size() && isspace(s[start])) {
