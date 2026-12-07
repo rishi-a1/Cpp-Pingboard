@@ -8,6 +8,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(
     monitor src/main.cpp
     src/monitor.cpp
+    src/scheduler.cpp
 )
 
 target_include_directories(monitor PRIVATE include)
+
+find_package(httplib REQUIRED)
+target_link_libraries(monitor PRIVATE httplib::httplib)

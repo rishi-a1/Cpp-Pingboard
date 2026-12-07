@@ -4,6 +4,7 @@
 #include <cctype>
 #include <vector>
 #include "monitor.h"
+#include "scheduler.h"
 
 
 std::string readLine(const std::string& prompt) {
@@ -66,6 +67,24 @@ int readPositiveInt(const std::string& prompt) {
         }
 
         std::cout << "Please enter a number from 75 to 86400.\n";
+    }
+}
+
+int readMinutes() {
+    while (true) {
+        std::string in = readLine("How many minutes to monitor? ");
+
+        bool valid = !in.empty() && in.size() <= 4;
+        for (char c : in) {
+            if (!isdigit(c)) valid = false;
+        }
+
+        if (valid) {
+            int value = std::stoi(in);
+            if (value >= 1 && value <= 1440) return value;
+        }
+
+        std::cout << "Please enter a number from 1 to 1440.\n";
     }
 }
 
@@ -166,11 +185,13 @@ int main() {
             case 3: editMonitor(monitors); break;
             case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
             case 5: std::cout << "Report: not implemented yet.\n"; break;
-            case 6:
-                std::cout << "Monitoring started (press q + Enter to stop)\n";
-                while (readLine("") != "q") {}
-                std::cout << "Monitoring stopped.\n";
+            case 6: {
+                int minutes = readMinutes();
+                std::cout << "Monitoring for " << minutes << " minute(s)...\n";
+                runScheduler(monitors, minutes);
+                std::cout << "Monitoring finished.\n";
                 break;
+            }
             case 7:
                 if (confirm("Save and exit?")) {
                     std::cout << "Goodbye!\n";
