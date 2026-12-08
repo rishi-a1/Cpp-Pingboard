@@ -103,6 +103,16 @@ int readMonitorNumber(int count) {
     }
 }
 
+CheckType readCheckType() {
+    while (true) {
+        std::string in = readLine("Check type (1 = http, 2 = tcp, 3 = dns): ");
+        if (in == "1") return HTTP;
+        if (in == "2") return TCP;
+        if (in == "3") return DNS;
+        std::cout << "Please enter 1, 2 or 3.\n";
+    }
+}
+
 void addMonitor(std::vector<Monitor>& monitors) {
     std::string name;
     while (name.empty()) {
@@ -113,11 +123,16 @@ void addMonitor(std::vector<Monitor>& monitors) {
     if (url.empty()) return;
 
     int interval = readPositiveInt("Check interval (seconds): ", 75, 86400);
+    CheckType type = readCheckType();
+    int timeout = readPositiveInt("Timeout (seconds): ", 1, 30);
 
     if (!confirm("Add this monitor?")) return;
 
     monitorsMutex.lock();
-    monitors.push_back(Monitor(name, url, interval));
+    Monitor m(name, url, interval);
+    m.setCheckType(type);
+    m.setTimeoutSeconds(timeout);
+    monitors.push_back(m);
     saveData(monitors);
     monitorsMutex.unlock();
     std::cout << "Monitor added.\n";
@@ -140,7 +155,7 @@ void editMonitor(std::vector<Monitor>& monitors) {
     Monitor& m = monitors[n - 1];
 
     std::cout << "\n1. Rename\n2. Change URL\n3. Change interval\n"
-              << "4. Pause / resume\n5. Delete\n0. Back\n";
+              << "4. Pause / resume\n5. Delete\n6. Change check type\n7. Change timeout\n0. Back\n";
     std::string choice = readLine("> ");
 
     monitorsMutex.lock();
@@ -162,6 +177,10 @@ void editMonitor(std::vector<Monitor>& monitors) {
             monitors.erase(monitors.begin() + (n - 1));
             std::cout << "Deleted.\n";
         }
+    } else if (choice == "6") {
+        m.setCheckType(readCheckType());
+    } else if (choice == "7") {
+        m.setTimeoutSeconds(readPositiveInt("New timeout (seconds): ", 1, 30));
     }
 
     saveData(monitors);
@@ -220,12 +239,22 @@ void manageAlertRules(std::vector<Monitor>& monitors) {
     Monitor& m = monitors[n - 1];
 
     std::cout << "Alert rule for " << m.getName() << ": slower than "
-              << m.getLatencyThresholdMs() << " ms\n";
+              << m.getLatencyThresholdMs() << " ms, or "
+              << m.getFailuresBeforeAlert() << " failed checks in a row\n";
 
-    if (confirm("Change it?")) {
+    if (confirm("Change the latency threshold?")) {
         int ms = readPositiveInt("New latency threshold (ms): ", 50, 10000);
         monitorsMutex.lock();
         m.setLatencyThresholdMs(ms);
+        saveData(monitors);
+        monitorsMutex.unlock();
+        std::cout << "Saved.\n";
+    }
+
+    if (confirm("Change the failures rule?")) {
+        int count = readPositiveInt("Failed checks in a row before alerting: ", 1, 20);
+        monitorsMutex.lock();
+        m.setFailuresBeforeAlert(count);
         saveData(monitors);
         monitorsMutex.unlock();
         std::cout << "Saved.\n";

@@ -5,7 +5,13 @@ std::string statusToString(Status s) {
     if (s == UP) return "up";
     if (s == DOWN) return "down";
     if (s == DEGRADED) return "degraded";
-    return "pending";
+    return "unknown";
+}
+
+std::string checkTypeToString(CheckType t) {
+    if (t == TCP) return "tcp";
+    if (t == DNS) return "dns";
+    return "http";
 }
 
 Monitor::Monitor(std::string name, std::string url, int intervalSeconds, int latencyThresholdMs) {
@@ -14,10 +20,14 @@ Monitor::Monitor(std::string name, std::string url, int intervalSeconds, int lat
     setIntervalSeconds(intervalSeconds);
     setLatencyThresholdMs(latencyThresholdMs);
     active = true;
-    status = PENDING;
+    status = UNKNOWN;
     hasBeenChecked = false;
     lastCheckedAt = 0;
     createdAt = time(nullptr);
+    checkType = HTTP;
+    timeoutSeconds = 10;
+    failuresBeforeAlert = 3;
+    consecutiveFailures = 0;
 }
 
 std::string Monitor::getName() const { return name; }
@@ -28,6 +38,10 @@ bool Monitor::isActive() const { return active; }
 Status Monitor::getStatus() const { return status; }
 time_t Monitor::getLastCheckedAt() const { return lastCheckedAt; }
 time_t Monitor::getCreatedAt() const { return createdAt; }
+CheckType Monitor::getCheckType() const { return checkType; }
+int Monitor::getTimeoutSeconds() const { return timeoutSeconds; }
+int Monitor::getFailuresBeforeAlert() const { return failuresBeforeAlert; }
+int Monitor::getConsecutiveFailures() const { return consecutiveFailures; }
 
 void Monitor::setName(std::string newName) {
     name = trim(newName);
@@ -58,8 +72,25 @@ void Monitor::setActive(bool isOn) {
     active = isOn;
 }
 
+void Monitor::setCheckType(CheckType type) {
+    checkType = type;
+}
+
+void Monitor::setTimeoutSeconds(int seconds) {
+    if (seconds < 1) seconds = 1;
+    if (seconds > 30) seconds = 30;
+    timeoutSeconds = seconds;
+}
+
+void Monitor::setFailuresBeforeAlert(int count) {
+    if (count < 1) count = 1;
+    failuresBeforeAlert = count;
+}
+
 // call after each check; slow responses count as degraded
 void Monitor::recordCheck(bool reachable, int latencyMs) {
+    if (reachable) consecutiveFailures = 0;
+    else consecutiveFailures++;
     if (!reachable) {
         status = DOWN;
     } else if (latencyMs > latencyThresholdMs) {

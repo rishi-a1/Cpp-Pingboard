@@ -10,6 +10,7 @@ add_executable(
     src/monitor.cpp
     src/scheduler.cpp
     src/store.cpp
+    src/alerts.cpp
     src/user.cpp
 )
 

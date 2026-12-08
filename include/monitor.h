@@ -3,9 +3,11 @@
 #include <ctime>
 #include <string>
 
-enum Status { PENDING, UP, DOWN, DEGRADED };
+enum Status { UNKNOWN, UP, DOWN, DEGRADED };
+enum CheckType { HTTP, TCP, DNS };
 
 std::string statusToString(Status s);
+std::string checkTypeToString(CheckType t);
 
 class Monitor {
 public:
@@ -20,12 +22,19 @@ public:
     Status getStatus() const;
     time_t getLastCheckedAt() const;
     time_t getCreatedAt() const;
+    CheckType getCheckType() const;
+    int getTimeoutSeconds() const;
+    int getFailuresBeforeAlert() const;
+    int getConsecutiveFailures() const;
 
     void setName(std::string newName);
     void setUrl(std::string newUrl);
     void setIntervalSeconds(int seconds);
     void setLatencyThresholdMs(int ms);
     void setActive(bool isOn);
+    void setCheckType(CheckType type);
+    void setTimeoutSeconds(int seconds);
+    void setFailuresBeforeAlert(int count);
 
     void recordCheck(bool reachable, int latencyMs);
     bool isDue() const;
@@ -43,4 +52,8 @@ private:
     bool hasBeenChecked;
     time_t lastCheckedAt;
     time_t createdAt;
+    CheckType checkType;
+    int timeoutSeconds;
+    int failuresBeforeAlert;
+    int consecutiveFailures;
 };
