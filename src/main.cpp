@@ -8,6 +8,7 @@
 #include "monitor.h"
 #include "scheduler.h"
 #include "store.h"
+#include "user.h"
 
 
 
@@ -232,8 +233,34 @@ void manageAlertRules(std::vector<Monitor>& monitors) {
 }
 
 
+User* login(const std::vector<std::unique_ptr<User>>& users) {
+    for (int attempt = 1; attempt <= 3; attempt++) {
+        std::string name = readLine("Username: ");
+        std::string pass = readLine("Password: ");
+
+        for (const auto& u : users) {
+            if (u->getUsername() == name && u->checkPassword(pass)) {
+                return u.get();
+            }
+        }
+        std::cout << "Wrong username or password. "
+                  << 3 - attempt << " tries left.\n";
+    }
+    return nullptr;
+}
+
+
 
 int main() {
+    auto users = loadUsers();
+    User* user = login(users);
+    if (user == nullptr) {
+        std::cout << "Too many failed attempts.\n";
+        return 0;
+    }
+    std::cout << "Logged in as " << user->getUsername()
+            << " (" << user->getRole() << ")\n";
+
     std::vector<Monitor> monitors;
     loadData(monitors);
     if (!monitors.empty()) {
@@ -243,15 +270,25 @@ int main() {
 
     while (true) {
         std::cout << "\n=== PingBoard ===\n"
-                  << "1. View status dashboard\n"
-                  << "2. Add monitor\n"
-                  << "3. Edit / remove monitor\n"
-                  << "4. Manage alert rules\n"
-                  << "5. View monitor report\n"
-                  << "6. Pause / resume monitoring\n"
-                  << "7. Save & exit\n";
+                  << "1. View status dashboard\n";
+        if (user->canModify()) {
+            std::cout << "2. Add monitor\n"
+                      << "3. Edit / remove monitor\n"
+                      << "4. Manage alert rules\n";
+        }
+        std::cout << "5. View monitor report\n";
+        if (user->canModify()) {
+            std::cout << "6. Pause / resume monitoring\n";
+        }
+        std::cout << "7. Save & exit\n";
 
-        switch (readChoice()) {
+        int choice = readChoice();
+        bool adminOnly = (choice == 2 || choice == 3 || choice == 4 || choice == 6);
+        if (adminOnly && !user->canModify()) {
+            std::cout << "Admin only.\n";
+            continue;
+        }
+        switch (choice) {
             case 1: showDashboard(monitors); break;
             case 2: addMonitor(monitors); break;
             case 3: editMonitor(monitors); break;
@@ -264,7 +301,6 @@ int main() {
                 break;
             case 7:
                 if (confirm("Save and exit?")) {
-                    // using the lock to make sure changes can't ne made
                     monitorsMutex.lock();
                     saveData(monitors);
                     std::cout << "Goodbye!\n";
