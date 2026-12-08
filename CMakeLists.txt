@@ -10,6 +10,7 @@ add_executable(
     src/monitor.cpp
     src/scheduler.cpp
     src/store.cpp
+    src/user.cpp
 )
 
 target_include_directories(monitor PRIVATE include)

@@ -55,7 +55,7 @@ std::string readUrl() {
     }
 }
 
-int readPositiveInt(const std::string& prompt) {
+int readPositiveInt(const std::string& prompt, int low, int high) {
     while (true) {
         std::string in = readLine(prompt);
 
@@ -67,10 +67,11 @@ int readPositiveInt(const std::string& prompt) {
 
         if (valid) {
             int value = std::stoi(in);
-            if (value >= 75 && value <= 86400) return value;
+            if (value >= low && value <= high) return value;
         }
 
-        std::cout << "Please enter a number from 75 to 86400.\n";
+        std::cout << "Please enter a number from " << low
+                  << " to " << high << ".\n";
     }
 }
 
@@ -110,7 +111,7 @@ void addMonitor(std::vector<Monitor>& monitors) {
     std::string url = readUrl();
     if (url.empty()) return;
 
-    int interval = readPositiveInt("Check interval (seconds): ");
+    int interval = readPositiveInt("Check interval (seconds): ", 75, 86400);
 
     if (!confirm("Add this monitor?")) return;
 
@@ -150,7 +151,7 @@ void editMonitor(std::vector<Monitor>& monitors) {
         std::string url = readUrl();
         if (!url.empty()) m.setUrl(url);
     } else if (choice == "3") {
-        m.setIntervalSeconds(readPositiveInt("New interval (seconds): "));
+        m.setIntervalSeconds(readPositiveInt("New interval (seconds): ", 75, 86400));
     } else if (choice == "4") {
         m.setActive(!m.isActive());
         if (m.isActive()) std::cout << "Resumed.\n";
@@ -206,6 +207,32 @@ void showReport(std::vector<Monitor>& monitors) {
 
 
 
+void manageAlertRules(std::vector<Monitor>& monitors) {
+    if (monitors.empty()) {
+        std::cout << "No monitors yet.\n";
+        return;
+    }
+
+    printMonitorList(monitors);
+    int n = readMonitorNumber((int)monitors.size());
+    if (n == 0) return;
+    Monitor& m = monitors[n - 1];
+
+    std::cout << "Alert rule for " << m.getName() << ": slower than "
+              << m.getLatencyThresholdMs() << " ms\n";
+
+    if (confirm("Change it?")) {
+        int ms = readPositiveInt("New latency threshold (ms): ", 50, 10000);
+        monitorsMutex.lock();
+        m.setLatencyThresholdMs(ms);
+        saveData(monitors);
+        monitorsMutex.unlock();
+        std::cout << "Saved.\n";
+    }
+}
+
+
+
 int main() {
     std::vector<Monitor> monitors;
     loadData(monitors);
@@ -228,7 +255,7 @@ int main() {
             case 1: showDashboard(monitors); break;
             case 2: addMonitor(monitors); break;
             case 3: editMonitor(monitors); break;
-            case 4: std::cout << "Alert rules: not implemented yet.\n"; break;
+            case 4: manageAlertRules(monitors); break;
             case 5: showReport(monitors); break;
             case 6:
                 togglePause();
