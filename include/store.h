@@ -4,7 +4,6 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 #include "alerts.h"
-#include "checkresult.h"
 #include "monitor.h"
 #include "monitormanager.h"
 
