@@ -35,5 +35,3 @@ public:
     std::string getRole() const override;
     bool canModify() const override;
 };
-
-std::vector<std::unique_ptr<User>> loadUsers();

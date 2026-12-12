@@ -7,11 +7,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(
     monitor src/main.cpp
+    src/app.cpp
     src/monitor.cpp
+    src/monitormanager.cpp
+    src/check.cpp
     src/scheduler.cpp
     src/store.cpp
     src/alerts.cpp
     src/user.cpp
+    src/usermanager.cpp
 )
 
 target_include_directories(monitor PRIVATE include)
