@@ -1,14 +1,23 @@
 #pragma once
 
-#include <mutex>
-#include <vector>
-#include "monitor.h"
+#include "alerts.h"
+#include "monitormanager.h"
+#include "store.h"
 
-// lock this before changing the monitors from main
-extern std::mutex monitorsMutex;
+class Scheduler {
+public:
+    Scheduler(MonitorManager& mm, Store& st, AlertEngine& ae);
 
-void checkMonitor(Monitor& m);
-void startScheduler(std::vector<Monitor>& monitors);
-bool isSchedulerStarted();
-void togglePause();
-bool isPaused();
+    void start();
+    void togglePause();
+    bool isPaused();
+
+private:
+    void checkMonitor(Monitor& m);
+
+    MonitorManager& mm;
+    Store& st;
+    AlertEngine& ae;
+    bool paused;
+    bool started;
+};
