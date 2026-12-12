@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "check.h"
 #include <cctype>
 
 std::string statusToString(Status s) {
@@ -88,12 +89,12 @@ void Monitor::setFailuresBeforeAlert(int count) {
 }
 
 // call after each check; slow responses count as degraded
-void Monitor::recordCheck(bool reachable, int latencyMs) {
-    if (reachable) consecutiveFailures = 0;
+void Monitor::recordCheck(CheckResult r) {
+    if (r.reachable) consecutiveFailures = 0;
     else consecutiveFailures++;
-    if (!reachable) {
+    if (!r.reachable) {
         status = DOWN;
-    } else if (latencyMs > latencyThresholdMs) {
+    } else if (r.latencyMs > latencyThresholdMs) {
         status = DEGRADED;
     } else {
         status = UP;

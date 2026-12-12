@@ -9,6 +9,9 @@ enum CheckType { HTTP, TCP, DNS };
 std::string statusToString(Status s);
 std::string checkTypeToString(CheckType t);
 
+// defined in check.h (check.h includes this file, so it can't be included here)
+struct CheckResult;
+
 class Monitor {
 public:
     Monitor(std::string name, std::string url,
@@ -36,7 +39,7 @@ public:
     void setTimeoutSeconds(int seconds);
     void setFailuresBeforeAlert(int count);
 
-    void recordCheck(bool reachable, int latencyMs);
+    void recordCheck(CheckResult r);
     bool isDue() const;
     void restore(Status savedStatus, long savedLastCheckedAt, long savedCreatedAt);
 
