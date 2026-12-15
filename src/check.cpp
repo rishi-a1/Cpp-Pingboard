@@ -72,12 +72,19 @@ CheckResult HttpCheck::run(Monitor& m) {
         error = "HTTP " + std::to_string(result->status);
     }
 
-    // tcp check: any answer from the port counts, even if it is not http
-    if (m.getCheckType() == TCP && !result) {
-        reachable = result.error() != httplib::Error::Connection
-                 && result.error() != httplib::Error::ConnectionTimeout;
-        if (reachable) error = "";
-    }
-
     return {reachable, latencyMs, error};
+}
+
+// tcp check: the port counts as up if we were able to connect to it
+CheckResult TcpCheck::run(Monitor& m) {
+    CheckResult result = HttpCheck::run(m);
+    std::string noConnection = httplib::to_string(httplib::Error::Connection);
+    std::string timedOut = httplib::to_string(httplib::Error::ConnectionTimeout);
+    if (result.error == noConnection || result.error == timedOut) {
+        result.reachable = false;
+    } else {
+        result.reachable = true;
+        result.error = "";
+    }
+    return result;
 }

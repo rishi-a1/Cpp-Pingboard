@@ -22,8 +22,10 @@ public:
     CheckResult run(Monitor& m) override;
 };
 
-// same request as http, the tcp rule is inside HttpCheck::run
+// same request as http, but any answer from the port counts as up
 class TcpCheck : public HttpCheck {
+public:
+    CheckResult run(Monitor& m) override;
 };
 
 class DnsCheck : public Check {
